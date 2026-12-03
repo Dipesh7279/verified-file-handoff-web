@@ -123,6 +123,13 @@ In Atlas, use a separate application database and a database user with `readWrit
 
 ### Verify the live service
 
+To enable new sign-ups on Render, open the web service's **Environment** tab,
+set `ALLOW_REGISTRATION` to `true`, and save and deploy. Open `/api` on the
+deployed service and check that `registrationOpen` is `true`, then reload the
+sign-in page to see **Create an account**. Set `ALLOW_REGISTRATION` to
+`false` for a public demo with sign-ups closed. Existing users can still
+sign in, and visitors can open `/demo` directly.
+
 1. Check that Render marks the service healthy, `/ready` returns 200, and the dashboard opens over HTTPS. With an authorized test account, verify that sign-in uses a Secure session cookie and that private requests succeed over HTTPS.
 2. Upload a synthetic file with the test account and save its SHA-256 hash. Restart the service, download the file, compare its hash, and delete the fixture. Use a controlled test account prepared before disabling registration.
 3. In a fresh signed-out browser, open the deployed service’s `/demo` page. Follow the sample walkthrough and confirm that both views show the same receipt. Start a second sample from another browser session and confirm that it shows zero progress. Use the public `/demo` URL for your résumé.
