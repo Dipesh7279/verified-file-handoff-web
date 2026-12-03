@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#142e28">
+  <title>Receive files · File Server</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/recipient.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner"><a class="brand" href="/">File Server</a></div>
+  </header>
+  <main class="main">
+    <h1 class="heading">Receive files</h1>
+    <p id="recipient-status" class="status" role="status">Loading handoff…</p>
+    <button id="retry-handoff" class="button" type="button" hidden>Retry loading handoff</button>
+    <div id="demo-views" class="demo-views" role="group" aria-label="Sample handoff view" hidden>
+      <button id="view-recipient" class="button" type="button" aria-pressed="true">Recipient view</button>
+      <button id="view-sender" class="button" type="button" aria-pressed="false">Sender view</button>
+    </div>
+    <section id="recipient-handoff" class="handoff-card" aria-labelledby="checklist-title" hidden>
+      <div class="file-card-header">
+        <h2 id="checklist-title" tabindex="-1">Files to verify</h2>
+        <button id="refresh-handoff" class="text-button" type="button">Refresh handoff</button>
+      </div>
+      <div class="handoff-body">
+        <p id="verified-progress" role="status"></p>
+        <p id="recipient-revision" class="muted"></p>
+        <ul id="recipient-checklist" class="handoff-list"></ul>
+        <p id="download-progress" class="muted" role="status" hidden></p>
+        <p id="verification-support" class="status is-error" hidden>File verification needs browser checksum support. Open this link over HTTPS, or use localhost on the computer running the server.</p>
+        <p id="sample-replacement-hint" class="muted" hidden></p>
+        <form id="replacement-form" class="handoff-form" hidden>
+          <div class="field">
+            <label id="replacement-reason-label" for="replacement-reason">Reason for replacement</label>
+            <input id="replacement-reason" type="text" maxlength="200" required>
+          </div>
+          <button class="button button-primary" type="submit">Send replacement request</button>
+          <button id="cancel-replacement-form" class="text-button" type="button">Cancel</button>
+        </form>
+        <div id="recipient-replacement" hidden>
+          <p id="recipient-replacement-status" role="status"></p>
+          <button id="dismiss-replacement" class="text-button" type="button">Dismiss replacement request</button>
+        </div>
+        <p id="receipt-meaning" class="muted">Anyone using this link shares the same verification progress. The receipt records the revision and the name entered by whoever confirms.</p>
+        <div>
+          <form id="receipt-form" class="handoff-form">
+            <div class="field">
+              <label for="recipient-name">Recipient-entered name</label>
+              <input type="text" id="recipient-name" required maxlength="100" autocomplete="name" aria-describedby="receipt-meaning">
+            </div>
+            <button id="confirm-receipt" class="button button-primary" type="submit" aria-describedby="receipt-guidance" disabled>Confirm receipt</button>
+          </form>
+          <p id="receipt-guidance" class="receipt-guidance muted" role="status"></p>
+        </div>
+        <section id="receipt" hidden aria-labelledby="receipt-title">
+          <h2 id="receipt-title" tabindex="-1">Receipt confirmed</h2>
+          <p id="receipt-details"></p>
+        </section>
+        <div id="recipient-receipt-history" class="receipt-history" hidden></div>
+      </div>
+    </section>
+    <section id="demo-sender" class="handoff-card" aria-labelledby="demo-sender-title" hidden>
+      <div class="file-card-header"><h2 id="demo-sender-title" tabindex="-1">Sample sender</h2></div>
+      <div class="handoff-body">
+        <p id="demo-sender-status" role="status"></p>
+        <div id="demo-replacement" hidden>
+          <p id="demo-replacement-status"></p>
+          <button id="apply-demo-replacement" class="button button-primary" type="button">Apply sample replacement</button>
+        </div>
+        <p id="demo-sender-receipt" hidden></p>
+        <p class="muted">Anyone using this link shares the same verification progress. The receipt records the revision and the name entered by whoever confirms.</p>
+        <div id="demo-receipt-history" class="receipt-history" hidden></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

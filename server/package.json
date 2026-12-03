@@ -1,0 +1,35 @@
+{
+  "name": "file-server",
+  "version": "1.0.0",
+  "description": "Browser-based file server",
+  "private": true,
+  "main": "server.js",
+  "engines": {
+    "node": "^24.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test tests/*.test.js",
+    "test:browser": "node --test tests/dashboard.browser.cjs"
+  },
+  "keywords": [
+    "file-server",
+    "nodejs",
+    "mongodb",
+    "file-sharing"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "dotenv": "^17.2.3",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.2.1",
+    "helmet": "^8.1.0",
+    "mongoose": "^9.1.5",
+    "morgan": "^1.10.1",
+    "multer": "^2.5.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.64.1"
+  }
+}

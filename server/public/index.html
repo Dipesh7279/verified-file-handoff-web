@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#142e28">
+  <title>File Server</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/dashboard.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <span class="brand-icon" aria-hidden="true"></span>
+        File Server
+      </a>
+      <div id="account" class="account" hidden>
+        <span id="account-email"></span>
+        <button id="sign-out" class="button button-quiet" type="button">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <p id="startup-status" role="status">Connecting to File Server…</p>
+
+    <section id="auth-panel" class="auth-panel" aria-labelledby="auth-title" hidden>
+      <h1 id="auth-title">Sign in</h1>
+      <p class="muted">Access your private files.</p>
+      <form id="auth-form">
+        <div class="field">
+          <label for="email">Email address</label>
+          <input id="email" name="email" type="email" autocomplete="username" maxlength="254" required>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+          <small id="password-hint" class="muted" hidden>Use at least 12 characters.</small>
+        </div>
+        <p id="auth-status" class="status" role="status" hidden></p>
+        <button id="auth-submit" class="button button-primary" type="submit">Sign in</button>
+      </form>
+      <button id="auth-switch" class="text-button" type="button" hidden>Create an account</button>
+      <p id="registration-info" class="muted" role="status" hidden></p>
+      <button id="retry-registration" class="text-button" type="button" hidden>Retry account availability</button>
+    </section>
+
+    <section id="workspace" aria-labelledby="workspace-title" hidden>
+      <div class="heading">
+        <h1 id="workspace-title" tabindex="-1">Your files</h1>
+      </div>
+
+      <div id="upload-zone" class="upload-zone">
+        <div>
+          <h2>Add files</h2>
+          <p class="muted">Drop files here or choose them from your device.</p>
+          <p id="upload-limit" class="fine-print" hidden></p>
+        </div>
+        <input id="file-input" type="file" multiple hidden>
+        <button id="choose-files" class="button button-primary" type="button">Choose files</button>
+      </div>
+
+      <div id="upload-progress" class="progress-card" hidden>
+        <label id="progress-label" for="progress-bar">Uploading</label>
+        <progress id="progress-bar" max="100" value="0"></progress>
+      </div>
+
+      <p id="file-status" class="status" role="status" hidden></p>
+
+      <section class="file-card" aria-labelledby="file-heading">
+        <div class="file-card-header">
+          <h2 id="file-heading">Stored files</h2>
+          <span id="file-count" class="muted"></span>
+        </div>
+        <div id="file-list-feedback" class="empty-state" hidden>
+          <p id="file-list-status" class="muted" role="status"></p>
+          <button id="retry-file-list" class="text-button" type="button" hidden>Retry file list</button>
+        </div>
+        <p id="file-empty" class="empty-state muted" hidden>Choose a file to get started.</p>
+        <div id="file-table" hidden>
+          <p class="file-selection-hint muted">Tick the boxes beside the files you want to share.</p>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Size</th>
+                <th class="date-column" scope="col">Uploaded</th>
+                <th class="action-column" scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="file-rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="handoff-card" aria-labelledby="handoff-heading">
+        <div class="file-card-header">
+          <h2 id="handoff-heading">Verified handoffs</h2>
+          <button id="refresh-handoffs" class="text-button" type="button">Refresh handoffs</button>
+        </div>
+        <div class="handoff-body">
+          <form id="handoff-form" class="handoff-form">
+            <p id="handoff-selection" class="muted" role="status">Select at least one file to create a handoff link.</p>
+            <label for="handoff-expiry">Link expires in</label>
+            <select id="handoff-expiry">
+              <option value="1">1 hour</option>
+              <option value="24" selected>1 day</option>
+              <option value="168">7 days</option>
+            </select>
+            <button id="create-handoff" class="button button-primary" type="submit" aria-describedby="handoff-selection" disabled>Create handoff link</button>
+          </form>
+          <div id="handoff-link-panel" class="field" hidden>
+            <p id="handoff-link-summary"></p>
+            <label for="handoff-link">Recipient link</label>
+            <input id="handoff-link" type="url" readonly>
+            <button id="copy-handoff-link" class="text-button" type="button">Copy link</button>
+          </div>
+          <p id="handoff-status" class="status" role="status" hidden></p>
+          <p id="handoff-history-status" class="muted" role="status" hidden></p>
+          <p id="handoff-empty" class="muted" hidden>No handoffs yet.</p>
+          <ul id="handoff-list" class="handoff-list"></ul>
+          <div><button id="load-older-handoffs" class="text-button" type="button" hidden>Load older handoffs</button></div>
+        </div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>
