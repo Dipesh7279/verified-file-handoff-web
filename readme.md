@@ -1,18 +1,45 @@
-# File Server
+# Verified File Handoff
 
-A browser dashboard for private file storage. Create an account, upload files, see upload progress, and download or delete your own files. Express serves the dashboard and API together. MongoDB stores accounts, sessions, and file metadata. The storage directory holds the file bytes.
+A sender shares selected files, the recipient checks that the downloaded files match, and the sender sees which revision the recipient confirmed.
+
+## Live Demo - https://verified-file-handoff-web.onrender.com/
+
+**Public demo URL pending** · [Open the local demo](http://127.0.0.1:3000/demo) after [starting the server](#run-locally).
+
+Try both sides of a handoff with three sample files. No account or upload is required.
+
+1. Choose **Start sample handoff**. Download the three files one at a time until the checklist reads **3 of 3 verified**. If a transfer is interrupted, choose **Retry download** on that file.
+2. Enter a sample name and choose **Confirm receipt**.
+3. Open **Sender view**. Look for the name you entered, the confirmation time, and the revision you confirmed.
+
+**Try a correction:** Start a fresh sample. Verify `Inspection summary.txt` and `Photo checklist.txt`, then choose **Request replacement** on `Reviewer notes.txt` and submit a reason. In **Sender view**, choose **Apply sample replacement**. Switch to **Recipient view** and download `Corrected reviewer notes.txt`. The other two files keep their verified status. Confirm receipt to see **Revision 2**.
+
+## What the project does
+
+The signed-out sample uses bundled files and expires after 30 minutes. Each new sample starts with its own checklist. Opening the same sample link in another browser shows the progress already recorded for that handoff.
+
+In the signed-in dashboard, each account can upload, list, download, and delete its own files. Select files under **Stored files**, choose an expiry and an access mode, then choose **Create handoff link**. Copy the link before leaving the page. The sender can revoke it before it expires.
+
+| Access mode | Who can open the link? | What does the receipt record? |
+| --- | --- | --- |
+| **Anyone with the link** | Anyone who holds the active link. | The name entered by the person confirming, the revision, and the confirmation time. |
+| **Specific account** | The holder must also sign in to the account selected by the sender. The recipient gets their code from **Show my recipient code** and shares it with the sender. | Confirmation by the selected signed-in account, the revision, and the confirmation time. |
+
+SHA-256 verification means the browser calculates a fingerprint from the downloaded bytes and checks that it matches the fingerprint recorded for that file. Once all files in the revision are verified and any replacement request is resolved, the recipient can confirm receipt.
+
+## How it works
+
+Follow a file called `report.pdf` from the sender’s dashboard to the recipient’s receipt.
+
+1. **Upload.** The browser sends the PDF to Express. The server checks the signed-in owner, stages the upload in a temporary directory, and saves the bytes on private disk. MongoDB holds the file record, including its owner, size, and storage key. It also holds accounts and sessions. [File routes](server/src/routes/files.js) · [Upload service](server/src/services/uploads.js) · [Database models](server/src/models/index.js)
+2. **Share.** The sender selects the PDF. Express reads the stored bytes to build a manifest, the list of files, sizes, and checksums for this revision. MongoDB stores the handoff and its access rules. The link refers to the stored PDF, so deleting the original can make a pending download unavailable. [Handoff routes](server/src/routes/handoffs.js)
+3. **Verify and confirm.** The recipient’s browser downloads the PDF, checks its size and checksum, and reports verification for the current revision. Confirming writes a receipt to MongoDB. The sender chooses **Refresh handoffs** to see it. A replacement creates a new revision on the same link, preserves verification for unchanged files, and keeps earlier receipts tied to the versions they confirmed. [Recipient logic](server/public/recipient.js) · [Sender dashboard](server/public/dashboard.js)
 
 ## Run locally
 
-Install Node.js 24. Check the MongoDB Windows service in PowerShell.
+Install **Node.js 24** and start a local **MongoDB** instance. On Windows, run `Get-Service -Name MongoDB` if you installed MongoDB as a service. If it is stopped, run `Start-Service -Name MongoDB` in an administrator PowerShell window. [MongoDB Windows installation guide](https://www.mongodb.com/docs/v8.0/tutorial/install-mongodb-on-windows/)
 
-```powershell
-Get-Service -Name MongoDB
-```
-
-- **Service missing** — Install MongoDB Community Server with the Windows MSI. In the installer, enable **Install MongoD as a Service** and keep the service name `MongoDB`. Run the check again after installation. [Official Windows installation guide](https://www.mongodb.com/docs/v8.0/tutorial/install-mongodb-on-windows/)
-- **Stopped** — Open PowerShell as Administrator and run `Start-Service -Name MongoDB`, then check the status again.
-- **Running** — Run the following commands from the directory containing this README.
+From the Git repository root (the directory containing this README and `server/`), run:
 
 ```powershell
 Set-Location server
@@ -23,113 +50,48 @@ if (-not (Test-Path -LiteralPath .env)) {
 npm.cmd start
 ```
 
-Open [http://127.0.0.1:3000](http://127.0.0.1:3000), choose **Create an account**, and set a password of at least 12 characters. Upload a small text file, download it from **Stored files**, and use **Delete** to remove it.
+- **Try the sample:** [Local demo](http://127.0.0.1:3000/demo).
+- **Use your own files:** Open the [local dashboard](http://127.0.0.1:3000), choose **Create an account**, and upload a small document. Passwords must be 12–128 characters.
 
-The example environment points to MongoDB at `127.0.0.1:27017`. Set `MONGODB_URI` to your own database connection if needed. Existing `.env` settings take precedence over application defaults, and shell environment variables take precedence over the file. Use `npm.cmd run dev` for automatic server restart during development. On macOS or Linux, replace `npm.cmd` with `npm`.
+The example configuration connects to MongoDB at `127.0.0.1:27017`. Use `MONGODB_URI` to select another database. Shell environment variables take precedence over `.env`. For automatic restart during development, run `npm.cmd run dev` from `server/`. [Example configuration](server/.env.example)
 
-## Configuration
+## Tests
 
-| Variable | Purpose |
-| --- | --- |
-| `NODE_ENV` | Accepts `development`, `test`, or `production`. Defaults to development. Production enables Secure session cookies. |
-| `MONGODB_URI` | Required MongoDB connection string. |
-| `HOST` and `PORT` | Defaults to `127.0.0.1:3000` in development and listens on `0.0.0.0` by default in production. |
-| `STORAGE_PATH` and `TEMP_PATH` | Separate private, writable directories. Production requires explicit absolute paths. Relative paths resolve from `server/` in development and tests. |
-| `MAX_FILE_SIZE` | Positive integer in bytes. The default is 100 MiB per file. |
-| `MAX_STAGED_UPLOAD_BYTES` | Total simultaneous staged payload budget in bytes. Defaults to 512 MiB or one maximum-sized file plus one byte, whichever is larger. |
-| `MAX_ACCOUNT_STORAGE_BYTES` | Per-account storage quota in bytes. The production default is 500 MiB. Set it to `0` for unlimited storage in local development or tests. |
-| `ALLOW_REGISTRATION` | Defaults to `true`. Use `false` for a public sample-only deployment. Existing accounts can still sign in. |
-| `TRUST_PROXY_HOPS` | Defaults to `0`. Set it to the number of trusted proxy hops for your deployment. |
+Use Node.js 24, the dependencies installed above, and a running **local** MongoDB. The tests start their own server and use disposable databases and directories. The browser suite also requires Chrome, or a Chromium executable specified by `PLAYWRIGHT_CHROMIUM_EXECUTABLE`.
 
-The dashboard sends one file per request. It queues multiple selected files one at a time. Uploads accept common documents, images, archives, audio, and video. The server uses the supplied MIME type and filename to apply the upload policy and serves uploaded content as attachments. Downloads and deletions are scoped to the signed-in owner. Pending uploads reserve space until they complete or are cleaned up. A successful deletion releases its space.
-
-Each staging slot reserves `MAX_FILE_SIZE + 1` bytes. The server admits at most 32 simultaneous staged uploads and returns 503 with a retry interval when slots are full. Failed staging cleanup holds its slot until recovery removes the file. Keep filesystem headroom for staging, stored files, and filesystem overhead, especially when both directories use the same disk.
-
-`GET /health` checks that the HTTP process is live. `GET /ready` returns 200 when MongoDB responds to a ping and 503 when it is unavailable. `GET /api` lists the implemented routes. API requests that change state require `X-Requested-With: FileServer`, which the dashboard sends automatically.
-
-## Try the sample handoff
-
-1. Open [the local demo](http://127.0.0.1:3000/demo) directly. Select **Start sample handoff** to create your own sample.
-2. Download the three sample files. The browser verifies each file against its SHA-256 checksum. If a download is interrupted, use **Retry download** on that file and continue when the checklist shows **3 of 3 verified**.
-3. Enter a sample name and select **Confirm receipt**. Open **Sender view** to see the same name, confirmation time, and revision. Browsers using the same sample link share its verification progress.
-
-Each demo starts with independent progress. Sample handoffs last 30 minutes and MongoDB cleans up expired demo records. The server allows up to 15 starts per minute per client IP and holds up to 250 demo records. The three starter files and corrected notes ship with the app, so starting a demo uses no upload disk space.
-
-To try a correction, verify **Inspection summary.txt** and **Photo checklist.txt**, then choose **Request replacement** on **Reviewer notes.txt** and enter a reason. Switch to **Sender view** and apply the corrected sample. Return to **Recipient view** to verify only **Corrected reviewer notes.txt**. Confirm receipt and check that both views show **Revision 2**.
-
-## Verify a file handoff
-
-Sign in, upload or select files in **Stored files**, then choose an expiration and select **Create handoff link**. Copy the link before leaving the page. Anyone who has that link can access its selected files until the link expires or you revoke it.
-
-Use a localhost or 127.0.0.1 link for testing on the computer running the server. For a recipient on another device, open the dashboard at a reachable HTTPS address before creating the link. The recipient's browser needs that secure connection to verify downloaded files.
-
-A new handoff can contain up to 200 MiB of files, subject to the per-file upload limit. The server builds up to two new handoffs at a time. If it is busy, retry after the interval shown in the response. The sender dashboard shows the newest 20 handoffs first. Select **Load older handoffs** to see more.
-
-Open the link in a separate browser session. Download each file to check its bytes against the handoff’s SHA-256 manifest. Retry individual failed downloads, then enter a name and select **Confirm receipt** once all files are verified. The sender can use **Refresh handoffs** to see progress and the receipt.
-
-Each recipient page downloads and verifies one file at a time.
-
-Everyone using the same link shares its verification progress. A receipt records the confirmed revision, the confirmation time, and the name entered by whoever confirms. A person opening a link that already shows all files verified can confirm it without repeating the downloads. The name is self-reported.
-
-Handoffs refer to the sender’s stored files. Deleting one can make it unavailable to recipients who still need it. The dashboard keeps the manifest and records that a shared file is unavailable.
-
-Recipients can flag a file with a short replacement reason. Use **Refresh handoffs** in the sender dashboard to see the request. Pick a replacement from your stored files or upload one first. The recipient can refresh the same link and verify the replacement while keeping progress on the other files. Each handoff supports one open request and up to 20 revisions. Receipts remain tied to the revision and file checksums they confirmed.
-
-## Run the tests
-
-Run `npm.cmd test` from `server/` with a local MongoDB instance available. The integration test uses a database with a generated name and disposable filesystem paths. To select another local MongoDB port, set `TEST_MONGODB_URI` before running the command.
+From a new PowerShell window at the repository root:
 
 ```powershell
-$env:TEST_MONGODB_URI = 'mongodb://127.0.0.1:27017'
+Set-Location server
 npm.cmd test
+npm.cmd run test:browser
 ```
 
-The tests cover startup configuration, readiness, sign-in and sign-out, isolated file listings, upload limits, concurrent quota checks, upload recovery, byte-for-byte downloads after restart, deletion, and demo isolation and limits.
+The integration tests cover owner-only file access, upload recovery, handoff permissions, and revision receipts. The browser tests exercise interrupted downloads, replacement requests, and the receipt in both views. To use a different local MongoDB port, set `TEST_MONGODB_URI` before running the suites. [Test sources](server/tests)
 
-With Chrome installed, run `npm.cmd run test:browser` against the same local MongoDB instance. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to a specific Chromium executable if needed. This suite checks the dashboard, private handoffs, and the signed-out demo. The demo test interrupts one download, retries it, compares file bytes and receipts, and opens a second independent session.
+## Deployment
 
-## Deploy
+For Render and MongoDB Atlas, deploy the Git revision you intend to demonstrate. Use **one Render web service with one Node process** because upload quotas and demo admission are coordinated within that process.
 
-### Render web service and MongoDB Atlas
-
-Create one native Node web service from a Git branch containing the app. The same Express service serves the dashboard and API. Use these service settings. [Render Express deployment](https://render.com/docs/deploy-node-express-app) · [Render Node.js versions](https://render.com/docs/node-version) · [Render health checks](https://render.com/docs/health-checks)
-
-| Setting | Value |
+| Render setting | Value for this repository |
 | --- | --- |
-| Root directory | `file-server-project/server` from the outer workspace. Use `server` if the repository root contains this README. |
-| Node.js | 24.x, selected by the package's `engines.node` range |
-| Build command | `npm ci --omit=dev` |
-| Start command | `npm start` |
+| Root directory and runtime | `server`, Node.js 24 |
+| Build and start commands | `npm ci --omit=dev` and `npm start` |
 | Health check path | `/ready` |
-| Instances | One instance, with one Node process |
-| Persistent disk mount | `/var/data` |
+| Persistent disk mount | `/var/data`, on a filesystem that supports hard links |
 
-Render requires a paid web service for a persistent disk. Files under the mount survive a restart. Run a single instance because upload quota coordination and demo admission are process-local. [Render persistent disks](https://render.com/docs/disks)
+1. **Connect Atlas.** Create a database user with `readWrite` on the application database. Allow the service’s outbound addresses in Atlas and store the connection string, including the database name, in Render’s secret `MONGODB_URI` environment variable.
+2. **Configure disk and networking.** Set `NODE_ENV=production`, `STORAGE_PATH=/var/data/files`, and `TEMP_PATH=/var/data/temp`. Use separate, private, writable directories and leave space for uploads in progress. Bind to `0.0.0.0` and use the platform-supplied `PORT`. Set `TRUST_PROXY_HOPS` to the actual number of trusted proxy hops. Use the reachable HTTPS dashboard address when generating links for other devices so recipients can verify downloads.
+3. **Choose account access.** Set `ALLOW_REGISTRATION=false` for a sample-only public entry point. Existing accounts can still sign in. To enable sign-ups, set it to `true`, redeploy, and check `registrationOpen` at `/api`.
+4. **Verify before sharing the URL.** Check that `/ready` returns 200, then follow the signed-out demo through to the receipt. With a test account, upload a small file, restart the service, download it, and compare its checksum to the original. Publish the HTTPS `/demo` link once that deployment is verified.
 
-Use a permanent storage filesystem that supports hard links. Upload publication uses a same-directory hard link to install a file without overwriting an existing destination and to track ownership during recovery. Recovery leaves destination bytes from older unfinished records in place when it cannot establish ownership. Keep `STORAGE_PATH` under the persistent mount. The app allows five seconds for active HTTP requests to drain, followed by two seconds each for storage recovery and MongoDB close. The command-line process enforces an overall ten-second shutdown deadline.
+### Operational reference
 
-In Atlas, use a separate application database and a database user with `readWrite` on that database so the app can create collections and indexes. Add the service's outbound addresses to the Atlas IP access list. Set the database name in the connection string and save the string as a secret environment variable on the web service. [Atlas connection setup](https://www.mongodb.com/docs/atlas/connect-to-database-deployment/) · [Render outbound IP addresses](https://render.com/docs/outbound-ip-addresses)
-
-| Environment variable | Production setting |
+| Area | Behavior |
 | --- | --- |
-| `NODE_ENV` | `production` |
-| `MONGODB_URI` | The application database's Atlas connection string, stored as a secret |
-| `HOST` and `PORT` | Bind to `0.0.0.0` and let the service supply `PORT` |
-| `STORAGE_PATH` | `/var/data/files` |
-| `TEMP_PATH` | `/var/data/temp`, a separate writable directory |
-| `ALLOW_REGISTRATION` | `false` on the public sample deployment |
-| `TRUST_PROXY_HOPS` | `1` for a single trusted proxy forwarding to Express. Verify the actual path, client IP handling, and HTTPS behavior on the host before sharing the URL. |
-| `MAX_ACCOUNT_STORAGE_BYTES` | A positive per-account quota that fits the disk budget |
+| Uploads | The dashboard queues one file per request. `MAX_FILE_SIZE` defaults to 100 MiB. `MAX_ACCOUNT_STORAGE_BYTES` defaults to 500 MiB per account in production and unlimited in development. |
+| Temporary storage | Each staging slot reserves `MAX_FILE_SIZE + 1` bytes. `MAX_STAGED_UPLOAD_BYTES` defaults to the larger of 512 MiB and one slot. At most 32 slots are active. A full staging area returns 503 with a retry interval. |
+| Handoffs | Choose 1 hour, 24 hours, or 7 days. Each new handoff supports up to 200 MiB, one open replacement request at a time, and up to 20 revisions. The server builds up to two new handoffs at once. |
+| Samples | The server allows up to 15 starts per minute per client IP and holds up to 250 demo records. Sample file bytes ship with the app. |
+| Diagnostics | `/health` checks the HTTP process. `/ready` checks MongoDB and returns 503 if unavailable. `/api` lists routes. The dashboard sends `X-Requested-With: FileServer` on requests that change state. |
 
-### Verify the live service
-
-To enable new sign-ups on Render, open the web service's **Environment** tab,
-set `ALLOW_REGISTRATION` to `true`, and save and deploy. Open `/api` on the
-deployed service and check that `registrationOpen` is `true`, then reload the
-sign-in page to see **Create an account**. Set `ALLOW_REGISTRATION` to
-`false` for a public demo with sign-ups closed. Existing users can still
-sign in, and visitors can open `/demo` directly.
-
-1. Check that Render marks the service healthy, `/ready` returns 200, and the dashboard opens over HTTPS. With an authorized test account, verify that sign-in uses a Secure session cookie and that private requests succeed over HTTPS.
-2. Upload a synthetic file with the test account and save its SHA-256 hash. Restart the service, download the file, compare its hash, and delete the fixture. Use a controlled test account prepared before disabling registration.
-3. In a fresh signed-out browser, open the deployed service’s `/demo` page. Follow the sample walkthrough and confirm that both views show the same receipt. Start a second sample from another browser session and confirm that it shows zero progress. Use the public `/demo` URL for your résumé.
